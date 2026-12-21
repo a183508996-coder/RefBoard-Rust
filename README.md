@@ -153,6 +153,8 @@ Ctrl+N 新建画布，Ctrl+J 打开工程；也可使用标题栏/右键菜单�
 
 剪贴板粘贴、资源管理器拖入和工程打开与保存见 [Windows 实机验收](docs/WINDOWS-ACCEPTANCE.md)。
 
+可用独立的 [RefBoard MCP](docs/MCP.md) 从指定文件夹导入图片、打标签、分组排版，并生成新的工程。
+
 - `src/` 包含 Rust 桌面宿主、工程读写、剪贴板、Web 图片、HEIC、OCR、原生拖放和 PureRef 解析。
 - `renderer/` 包含交互界面、画布、媒体播放器和 WebGL 全景着色器。
 - `tests/` 包含原有界面回归、Rust 成品验证和 Electron / Rust 性能对比。

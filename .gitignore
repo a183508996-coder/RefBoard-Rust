@@ -1,4 +1,6 @@
 /target/
+/mcp/target/
+/mcp/*.log
 /*.log
 /*.json.tmp
 /validation.json
