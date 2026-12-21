@@ -4,10 +4,10 @@ RefBoard MCP 是独立的本地程序，通过标准输入输出接收工具调�
 
 ## 在 Codex 里试用
 
-将 `refboard-mcp.exe` 放在稳定的本地路径下，再添加到 Codex。
+从 [MCP 发布页](https://github.com/a183508996-coder/RefBoard-Rust/releases/tag/mcp-v0.1.0) 下载 Windows x64 可执行文件，放在稳定的本地路径下，再添加到 Codex。
 
 ```powershell
-codex mcp add refboard -- 'C:\Tools\refboard-mcp.exe'
+codex mcp add refboard -- 'C:\Tools\RefBoard-MCP-0.1.0-x64.exe'
 codex mcp list
 ```
 
