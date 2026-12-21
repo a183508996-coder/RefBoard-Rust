@@ -1,0 +1,6 @@
+{
+  "identifier": "main",
+  "description": "The local RefBoard window receives desktop events.",
+  "windows": ["main"],
+  "permissions": ["core:event:allow-listen", "core:event:allow-unlisten"]
+}

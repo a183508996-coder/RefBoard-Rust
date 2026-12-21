@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; img-src 'self' http://asset.localhost data: blob:; media-src 'self' http://asset.localhost data: blob:; connect-src 'self' http://ipc.localhost http://asset.localhost; style-src 'self' 'unsafe-inline'; script-src 'self'" />
+  <title>RefBoard</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Title bar: only visible when the window is frameless -->
+  <header id="titlebar" class="titlebar">
+    <div class="tb-brand">
+      <img class="tb-logo" src="icon.png" alt="" />
+      <span class="tb-title">RefBoard</span>
+      <span id="tb-project" class="tb-project"></span>
+    </div>
+    <div class="tb-actions">
+      <button id="btn-new-project" class="tb-btn" title="新建画布 (Ctrl+N)">新建画布</button>
+      <button id="btn-open-project" class="tb-btn" title="打开工程 (Ctrl+J)">打开工程</button>
+      <button id="btn-import-pur" class="tb-btn" title="导入 PureRef .pur 场景">导入 .pur</button>
+      <button id="btn-settings" class="tb-btn" title="设置与快捷键">设置</button>
+      <button id="btn-arrange" class="tb-btn" title="排布与对齐 (G)">排布</button>
+      <button id="btn-pin" class="tb-btn" title="窗口置顶 (Ctrl+T)">置顶</button>
+      <button id="btn-frame" class="tb-btn" title="切换窗口边框">无边框</button>
+      <span class="tb-sep"></span>
+      <button id="btn-min" class="tb-btn icon" title="最小化">&#x2013;</button>
+      <button id="btn-max" class="tb-btn icon" title="最大化/还原">&#x25A1;</button>
+      <button id="btn-close" class="tb-btn icon danger" title="关闭">&#x2715;</button>
+    </div>
+  </header>
+
+  <!-- Infinite canvas -->
+  <main id="viewport">
+    <div id="world">
+      <svg id="ink" class="ink"></svg>
+    </div>
+    <div id="selbox" class="selbox"></div>
+    <div id="ocrbox" class="ocrbox"></div>
+  </main>
+
+  <!-- Tool rail -->
+  <div id="toolbar" class="toolbar">
+    <button class="tool on" data-tool="select" title="选择 (V)">&#x2196;</button>
+    <button class="tool" data-tool="text" title="文字 (T)">T</button>
+    <button class="tool" data-tool="pen" title="画笔 (B)">&#x270E;</button>
+    <button class="tool" data-tool="ocr" title="框选取字 (O)：在图片上拖一个框，识别里面的文字">字</button>
+    <button id="tool-color-picker" class="tool" data-color-picker title="吸色器 (I)" aria-label="吸色器"><svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 3 6 6-3 3-2-2-8 8-4 1 1-4 8-8-2-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
+    <span class="tool-sep"></span>
+    <button id="tool-settings" class="tool" title="设置与快捷键">⚙</button>
+    <button class="tool" data-act="folder" title="新建文件夹 (Ctrl+G)"></button>
+  </div>
+
+  <!-- Brush options -->
+  <div id="brushbar" class="brushbar hidden">
+    <span class="brush-label">颜色</span>
+    <button class="swatch on" data-color="#ffffff" style="--c:#ffffff"></button>
+    <button class="swatch" data-color="#ff5252" style="--c:#ff5252"></button>
+    <button class="swatch" data-color="#4ade80" style="--c:#4ade80"></button>
+    <button class="swatch" data-color="#4a9eff" style="--c:#4a9eff"></button>
+    <button class="swatch" data-color="#facc15" style="--c:#facc15"></button>
+    <span class="brush-sep"></span>
+    <span class="brush-label">粗细</span>
+    <button class="bsize" data-width="2">细</button>
+    <button class="bsize on" data-width="5">中</button>
+    <button class="bsize" data-width="10">粗</button>
+    <span class="brush-sep"></span>
+    <button class="btool" data-act="undo" title="撤销上一笔 (Ctrl+Z)">撤销</button>
+    <button class="btool" data-act="clear" title="清空所有笔迹">清空</button>
+  </div>
+
+  <!-- Empty state -->
+  <div id="textbar" class="textbar hidden" role="group" aria-label="文字样式">
+    <span class="textbar-label">文字</span>
+    <button id="text-smaller" type="button" title="减小字号">A−</button>
+    <label>字号 <input id="text-size" type="number" min="8" max="400" step="1" value="28" aria-label="文字字号" /></label>
+    <button id="text-larger" type="button" title="增大字号">A＋</button>
+    <label>颜色 <input id="text-color" type="color" value="#ffffff" aria-label="文字颜色" /></label>
+    <input id="text-color-hex" type="text" maxlength="7" value="#ffffff" aria-label="文字颜色十六进制值" spellcheck="false" />
+    <span class="textbar-hint">拖角点缩放 · Alt 拖动改换行宽度</span>
+  </div>
+
+  <!-- Empty state -->
+  <div id="empty-hint" class="empty-hint">
+    <div class="eh-title">把参考素材拖进来</div>
+    <div class="eh-sub">图片 PNG / JPG / WebP / GIF / BMP / AVIF / SVG　·　视频 MP4 / MOV / WebM / M4V</div>
+    <div class="eh-keys">
+      <span><b>滚轮</b> 缩放</span>
+      <span><b>右键拖动</b> 移动窗口</span>
+      <span><b>中键</b> 平移</span>
+      <span><b>T</b> 打字</span>
+      <span><b>B</b> 画笔</span>
+      <span><b>O</b> 取字</span>
+      <span><b>Ctrl+G</b> 文件夹</span>
+      <span><b>Alt+滚轮</b> 旋转</span>
+      <span><b>Shift+滚轮</b> 缩放选中</span>
+      <span><b>空格</b> 全屏看图 / 播放</span>
+      <span><b>← →</b> 逐帧</span>
+      <span><b>G</b> 排布</span>
+      <span><b>双击</b> 全景图</span>
+      <span><b>F</b> 适应窗口</span>
+    </div>
+  </div>
+
+  <!-- Arrange / align panel -->
+  <div id="arrange-panel" class="panel hidden">
+    <div class="panel-head">
+      <span>排布</span>
+      <button id="arrange-close" class="panel-x" title="关闭">&#x2715;</button>
+    </div>
+    <div class="panel-label">自动排布</div>
+    <button class="panel-wide" data-act="arrange-name">
+      按名称排布
+      <em>网格 · 同尺寸 · 文件名排序</em>
+    </button>
+    <div class="panel-label">素材标记</div>
+    <div class="tag-controls"><input id="tag-input" maxlength="80" placeholder="标签，例如 材质 / 灯光" aria-label="素材标签" />
+      <button data-act="apply-tag">应用</button><button data-act="clear-tag">清除</button></div>
+    <button class="panel-wide" data-act="arrange-tag">按标签分组排布<em>同标签放在一起 · 保留素材尺寸</em></button>
+    <div class="align-grid two"><button data-act="set-anchor">点选图片锚点</button><button data-act="clear-anchor">清除锚点</button>
+      <button data-act="anchor-h">锚点水平排布</button><button data-act="anchor-v">锚点垂直排布</button></div>
+    <div class="panel-note">标签应用于选中素材；锚点排布至少选中两张已标记的图片。Esc 退出标记。</div>
+    <div class="panel-label">按方向对齐</div>
+    <div class="align-grid">
+      <button data-act="align-left" title="左边缘对齐">左对齐</button>
+      <button data-act="align-cx" title="水平居中对齐">水平居中</button>
+      <button data-act="align-right" title="右边缘对齐">右对齐</button>
+      <button data-act="align-top" title="上边缘对齐">上对齐</button>
+      <button data-act="align-cy" title="垂直居中对齐">垂直居中</button>
+      <button data-act="align-bottom" title="下边缘对齐">下对齐</button>
+    </div>
+    <div class="panel-label">等间距分布</div>
+    <div class="align-grid two">
+      <button data-act="dist-h" title="水平方向等间距">水平等距</button>
+      <button data-act="dist-v" title="垂直方向等间距">垂直等距</button>
+    </div>
+    <div class="panel-note">选中多个时只处理选中项，未选中则处理全部</div>
+  </div>
+
+  <!-- OCR result -->
+  <div id="ocr-panel" class="panel ocr-panel hidden">
+    <div class="panel-head">
+      <span>识别结果</span>
+      <button id="ocr-close" class="panel-x" title="关闭">&#x2715;</button>
+    </div>
+    <textarea id="ocr-text" class="ocr-text" spellcheck="false" placeholder="框选图片上的文字试试"></textarea>
+    <div class="ocr-foot">
+      <span id="ocr-info" class="ocr-info"></span>
+      <button id="ocr-copy" class="ocr-copy">复制</button>
+    </div>
+    <div class="panel-note">文字可以直接选中复制，也可以改完再复制</div>
+  </div>
+
+  <!-- Floating video control bar -->
+  <div id="vidbar" class="vidbar hidden">
+    <button id="vb-play" class="vb-btn" title="播放/暂停 (空格)">&#x25B6;</button>
+    <button id="vb-prev" class="vb-btn" title="上一帧 (←)">&#x2758;&#x25C0;</button>
+    <button id="vb-next" class="vb-btn" title="下一帧 (→)">&#x25B6;&#x2758;</button>
+    <span id="vb-time" class="vb-time">0:00 / 0:00</span>
+    <button id="vb-loop" class="vb-btn toggle on" title="循环播放">循环</button>
+    <select id="vb-rate" class="vb-select" title="播放速度">
+      <option value="0.1">0.1x</option>
+      <option value="0.25">0.25x</option>
+      <option value="0.5">0.5x</option>
+      <option value="1" selected>1x</option>
+      <option value="1.5">1.5x</option>
+      <option value="2">2x</option>
+      <option value="4">4x</option>
+    </select>
+    <select id="vb-fps" class="vb-select" title="逐帧步进的帧率">
+      <option value="24">24fps</option>
+      <option value="25">25fps</option>
+      <option value="30" selected>30fps</option>
+      <option value="50">50fps</option>
+      <option value="60">60fps</option>
+    </select>
+    <button id="vb-mute" class="vb-btn toggle on" title="静音">静音</button>
+    <select id="vb-grab-scale" class="vb-select" title="高质量插值放大，不增加原片真实细节"><option value="1">抓帧：原尺寸</option><option value="2">抓帧：2× 放大</option><option value="4">抓帧：4× 放大</option></select>
+    <button id="vb-grab" class="vb-btn" title="把当前帧放到画布">抓帧</button>
+    <button id="vb-pano" class="vb-btn" title="全景视频查看">360 查看</button>
+    <button id="vb-dismiss" class="vb-btn" title="取消选择">&#x2715;</button>
+  </div>
+
+  <!-- Context menu -->
+  <div id="ctxmenu" class="ctxmenu hidden">
+    <button data-act="new-project">新建画布 (Ctrl+N)</button>
+    <button data-act="open-project">打开工程… (Ctrl+J)</button>
+    <button data-act="import-pur">导入 PureRef .pur…</button>
+    <button data-act="paste-image">粘贴剪贴板图片 (Ctrl+V)</button>
+    <button data-act="settings">设置与快捷键…</button>
+    <button data-act="arrange">排布与对齐…</button>
+    <button data-act="mark">标签与锚点…</button>
+    <button data-act="pano">全景查看</button>
+    <button data-color-picker>吸色器 (I)</button>
+    <button data-act="upscale">提升图片分辨率…</button>
+    <button data-act="ocr">框选取字…</button>
+    <button data-act="folder">新建文件夹</button>
+    <button data-act="toggle-folder">展开 / 收起</button>
+    <button data-act="rename-folder">重命名文件夹…</button>
+    <div class="ctx-sep"></div>
+    <button data-act="fit">适应窗口</button>
+    <button data-act="reset">重置视图</button>
+    <div class="ctx-sep"></div>
+    <button data-act="pin">窗口置顶</button>
+    <button data-act="frame">切换边框</button>
+    <div class="ctx-sep"></div>
+    <button data-act="capture">导出画布截图</button>
+    <button data-act="open">添加文件…</button>
+  </div>
+
+  <!-- Panorama viewer -->
+  <div id="pano" class="pano hidden">
+    <canvas id="pano-canvas"></canvas>
+    <div class="pano-top">
+      <span id="pano-title" class="pano-title"></span>
+      <span class="pano-hint">拖动查看 · 滚轮缩放 · 双击复位 · ESC 关闭</span>
+    </div>
+    <div id="pano-video-controls" class="pano-video-controls" hidden>
+      <div class="pv-row"><button id="pv-play" class="pano-btn">播放</button><button id="pv-prev" class="pano-btn" title="上一帧（按 30fps 步进）">上一帧</button><button id="pv-next" class="pano-btn" title="下一帧（按 30fps 步进）">下一帧</button><input id="pv-seek" type="range" min="0" max="1" step="0.001" value="0" aria-label="全景视频进度"><span id="pv-time">0:00 / 0:00</span><button id="pv-mute" class="pano-btn">静音</button></div>
+      <div id="pv-calibration" class="pv-row" hidden><label>镜头视场角 <input id="pv-lens" type="range" min="180" max="220" step="0.5" value="200" aria-label="镜头视场角"></label><label>地平线 <input id="pv-roll" type="range" min="-180" max="180" step="0.5" value="0" aria-label="地平线校正"></label></div>
+      <span id="pv-note" class="pv-note"></span>
+    </div>
+    <div class="pano-actions">
+      <select id="pano-quality" class="pano-sel" title="截图分辨率">
+        <option value="auto">截图：自动高清</option>
+        <option value="1x">截图：屏幕原样 1×</option>
+        <option value="2x">截图：2×</option>
+        <option value="3x">截图：3× 超清</option>
+        <option value="4k">抓帧：4K 宽（插值）</option>
+        <option value="8k">抓帧：8K 宽（插值）</option>
+      </select>
+      <button id="pano-grab" class="pano-btn primary">放到画布</button>
+      <button class="pano-btn" data-color-picker>吸色器</button>
+      <button id="pano-reset" class="pano-btn" title="居中复位视角 (H / R)">居中复位 (H)</button>
+      <button id="pano-auto" class="pano-btn toggle">自动旋转</button>
+      <button id="pano-close" class="pano-btn">关闭</button>
+    </div>
+  </div>
+
+  <!-- Full-screen image viewer (Space on a selected image) -->
+  <div id="fullview" class="fullview hidden">
+    <div id="fv-stage" class="fv-stage">
+      <img id="fv-img" alt="" draggable="false" />
+    </div>
+    <div class="fv-top">
+      <span id="fv-name" class="fv-name"></span>
+      <span id="fv-meta" class="fv-meta"></span>
+    </div>
+    <div class="fv-bottom">
+      <span class="fv-hint">滚轮缩放 · 拖动平移 · 双击 1:1 · ←→ 切换 · 空格 / ESC 关闭</span>
+      <div class="fv-actions">
+        <button class="pano-btn" data-color-picker>吸色器</button>
+        <button id="fv-prev" class="pano-btn">‹</button>
+        <button id="fv-next" class="pano-btn">›</button>
+        <button id="fv-fit" class="pano-btn" title="居中并适应窗口 (H / 0)">居中适应 (H)</button>
+        <button id="fv-actual" class="pano-btn">1:1</button>
+        <button id="fv-close" class="pano-btn primary">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="color-pick-overlay" class="color-pick-overlay" hidden aria-label="点击画面取色，Esc 取消"></div>
+  <section id="color-panel" class="color-panel" hidden aria-label="RGB 取色结果">
+    <div class="color-panel-head"><strong>吸色器</strong><button id="color-close" type="button" aria-label="关闭取色面板">×</button></div>
+    <div class="color-result"><span id="color-swatch" class="color-swatch" aria-hidden="true"></span><input id="color-value" aria-label="RGB 值" value="尚未取色" readonly></div>
+    <p id="color-status" class="color-status" role="status">点击画面中的颜色</p>
+    <div class="color-actions"><button id="color-copy" type="button" disabled>复制 RGB</button><button id="color-again" type="button" data-color-picker>再次取色</button><button id="color-cancel" type="button" hidden>取消 (Esc)</button></div>
+  </section>
+
+  <div id="toast" class="toast"></div>
+  <dialog id="pur-progress" class="pur-dialog"><h3>导入 PureRef</h3><p id="pur-status">选择 .pur 文件…</p><progress id="pur-meter"></progress><p class="pur-note">原文件保持不变。导入后请保存为 .refboard 工程。</p><button id="pur-cancel">取消导入</button></dialog>
+  <dialog id="pur-result" class="pur-dialog"><h3>PureRef 导入完成</h3><p id="pur-result-count"></p><ul id="pur-warnings"></ul><p class="pur-note">内嵌素材已提取到应用数据目录。请按 Ctrl+S 保存工程；迁移电脑时需同时保留这些素材。</p><button id="pur-result-close">完成</button></dialog>
+
+  <button id="exit-fullscreen" class="pano-btn fullscreen-exit" title="退出应用全屏">退出全屏</button>
+  <script src="desktop.js"></script>
+  <script src="shortcuts.js"></script>
+  <script src="board-core.js"></script>
+  <script src="color-picker.js"></script>
+  <script src="pano.js"></script>
+  <script src="pano-video.js"></script>
+  <script src="image-upscale.js"></script>
+  <script src="fullview.js"></script>
+  <script src="pur-ui.js"></script>
+  <script src="drop-sources.js"></script>
+  <script src="app.js"></script>
+  <script src="settings.js"></script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+/target/
+/*.log
+/*.json.tmp
+/validation.json
+/benchmark.json
+*.refboard
+*.pur
+*.insv
+/fixtures/
+*.exe
+*.pdb
