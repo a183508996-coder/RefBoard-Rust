@@ -151,6 +151,8 @@ Ctrl+N 新建画布，Ctrl+J 打开工程；也可使用标题栏/右键菜单�
 
 下载体积、单文件启动、加载内存和批量解码用时见 [性能对比](docs/PERFORMANCE.md)。
 
+剪贴板粘贴、资源管理器拖入和工程打开与保存见 [Windows 实机验收](docs/WINDOWS-ACCEPTANCE.md)。
+
 - `src/` 包含 Rust 桌面宿主、工程读写、剪贴板、Web 图片、HEIC、OCR、原生拖放和 PureRef 解析。
 - `renderer/` 包含交互界面、画布、媒体播放器和 WebGL 全景着色器。
 - `tests/` 包含原有界面回归、Rust 成品验证和 Electron / Rust 性能对比。
